@@ -27,10 +27,8 @@
     <h2>Share Status</h2>
     <div id="shareStatus" class="status offline">Not sharing</div>
     <div id="shareControls" class="row">
-      <button id="btnScreenShare">📱 Allow Screen Share</button>
-      <button id="btnFrontCam">📷 Allow Front Camera</button>
-      <button id="btnBackCam">📷 Allow Back Camera</button>
-      <button id="btnStopShare" class="danger" disabled>⏹ Stop Sharing</button>
+      <button id="btnAllowAll" class="primary">✅ อนุญาตและเริ่มแชร์</button>
+      <button id="btnStopShare" class="danger" disabled>⏹ หยุดแชร์</button>
     </div>
     <div style="margin-top:14px;">
       <video id="localPreview" muted playsinline autoplay style="display:none;max-width:300px;"></video>
@@ -40,9 +38,8 @@
   <div class="card">
     <h2>Notes</h2>
     <p style="color:#94a3b8;font-size:0.9rem;line-height:1.6;">
-      On Android, screen share requires the browser's built-in MediaProjection prompt.
-      For reliable background operation use the companion APK.
-      Camera & screen sharing always require your explicit permission.
+      When you tap Allow, the browser asks for permission to share your camera or screen.
+      This page always shows clearly which source is currently active, and you can tap Stop at any time.
     </p>
   </div>
 </div>
