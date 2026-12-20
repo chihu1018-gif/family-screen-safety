@@ -34,15 +34,26 @@
   <div class="card" id="viewerCard" style="display:none;">
     <h2><span id="deviceName">Device</span> <span id="onlineStatus" class="status offline">Offline</span></h2>
     <div class="video-area">
-      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="remoteVideo" autoplay playsinline muted controls></video>
       <div id="videoPlaceholder" class="placeholder">Select a source below</div>
     </div>
     <div class="row">
       <button id="btnViewScreen">📱 Screen</button>
       <button id="btnViewFront">📷 Front</button>
       <button id="btnViewBack">📷 Back</button>
+      <button id="btnFullscreen" class="primary">⛶ เต็มหน้าจอ</button>
+      <button id="btnRecord" disabled>⏺ บันทึกดูย้อนหลัง</button>
       <button id="btnStopView" class="danger" disabled>⏹ Stop</button>
       <button id="btnDisconnect" class="danger">✖ Disconnect</button>
+    </div>
+    <div id="recStatus" style="margin-top:10px;color:#94a3b8;font-size:0.85rem;"></div>
+  </div>
+
+  <div class="card" id="recordingsCard" style="display:none;">
+    <h2>🎬 คลิปดูย้อนหลัง</h2>
+    <video id="replayVideo" controls playsinline style="width:100%;max-height:320px;border-radius:10px;background:#020617;display:none;margin-bottom:12px;"></video>
+    <div id="recordingsList" class="pairing-list" style="color:#94a3b8;font-size:0.9rem;">
+      ยังไม่มีคลิปที่บันทึก
     </div>
   </div>
 </div>
