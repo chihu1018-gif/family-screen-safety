@@ -12,16 +12,19 @@ import kotlin.concurrent.thread
 
 object HttpHelper {
     private val main = Handler(Looper.getMainLooper())
+    private const val BASE_URL = "https://family-screen-safety-6.onrender.com"
 
-    fun post(url: String, body: String, onResult: (JSONObject) -> Unit) {
+    fun post(endpoint: String, body: String, onResult: (JSONObject) -> Unit) {
+        val fullUrl = "$BASE_URL$endpoint"
         thread {
             try {
-                val conn = URL(url).openConnection() as HttpURLConnection
+                val conn = URL(fullUrl).openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.doOutput = true
                 conn.connectTimeout = 15000
                 conn.readTimeout = 15000
+
                 OutputStreamWriter(conn.outputStream).use { it.write(body) }
                 val text = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
                 val obj = JSONObject(text)
@@ -32,3 +35,4 @@ object HttpHelper {
         }
     }
 }
+
