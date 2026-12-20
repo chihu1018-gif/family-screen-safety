@@ -1,3 +1,4 @@
+
 (function () {
   const pairingCodeEl = document.getElementById('pairingCode');
   const deviceInfoEl = document.getElementById('deviceInfo');
@@ -15,6 +16,7 @@
   let pairingCode = null;
   let activeStream = null;
   let lastViewerId = null;
+  let registering = false;
 
   const socket = io();
   const rtc = new WebRTCClient(socket, {
@@ -46,9 +48,22 @@
     } catch (_) {}
   }
 
-  async function registerOrJoin() {
-    loadCreds();
-    if (!deviceId || !ownerToken) {
+  function clearCreds() {
+    deviceId = null;
+    ownerToken = null;
+    pairingCode = null;
+    try {
+      localStorage.removeItem('fss_deviceId');
+      localStorage.removeItem('fss_ownerToken');
+      localStorage.removeItem('fss_pairingCode');
+    } catch (_) {}
+  }
+
+  async function registerFresh() {
+    if (registering) return;
+    registering = true;
+    try {
+      clearCreds();
       const res = await fetch('/api/device/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -59,6 +74,21 @@
       ownerToken = data.ownerToken;
       pairingCode = data.pairingCode;
       saveCreds();
+      pairingCodeEl.textContent = pairingCode || '---';
+      deviceInfoEl.textContent = `Device ID: ${deviceId.slice(0, 8)}…`;
+      socket.emit('device:join', { deviceId, ownerToken });
+    } catch (err) {
+      deviceInfoEl.textContent = 'Connection error — please refresh';
+    } finally {
+      registering = false;
+    }
+  }
+
+  async function registerOrJoin() {
+    loadCreds();
+    if (!deviceId || !ownerToken) {
+      await registerFresh();
+      return;
     }
     pairingCodeEl.textContent = pairingCode || '---';
     deviceInfoEl.textContent = `Device ID: ${deviceId.slice(0, 8)}…`;
@@ -112,6 +142,13 @@
     deviceInfoEl.textContent = `Connected • ${data.name}`;
   });
 
+  // Auto re-register if server restarted and wiped old deviceId
+  socket.on('error:message', async (err) => {
+    if (err && /invalid device/i.test(err.message || '')) {
+      await registerFresh();
+    }
+  });
+
   socket.on('viewer:request', async ({ source, viewerId }) => {
     lastViewerId = viewerId;
     await startStream(source);
@@ -130,7 +167,10 @@
   });
 
   btnRegen.addEventListener('click', async () => {
-    if (!deviceId || !ownerToken) return;
+    if (!deviceId || !ownerToken) {
+      await registerFresh();
+      return;
+    }
     const res = await fetch('/api/device/regen', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -141,6 +181,9 @@
       pairingCode = data.pairingCode;
       pairingCodeEl.textContent = pairingCode;
       saveCreds();
+    } else {
+      // Server restarted / old token invalid -> register a fresh code automatically
+      await registerFresh();
     }
   });
 
