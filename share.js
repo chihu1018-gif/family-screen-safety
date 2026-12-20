@@ -1,4 +1,3 @@
-
 (function () {
   const pairingCodeEl = document.getElementById('pairingCode');
   const deviceInfoEl = document.getElementById('deviceInfo');
@@ -6,9 +5,7 @@
   const localPreview = document.getElementById('localPreview');
   const btnRegen = document.getElementById('btnRegen');
   const btnCopy = document.getElementById('btnCopy');
-  const btnScreenShare = document.getElementById('btnScreenShare');
-  const btnFrontCam = document.getElementById('btnFrontCam');
-  const btnBackCam = document.getElementById('btnBackCam');
+  const btnAllowAll = document.getElementById('btnAllowAll');
   const btnStopShare = document.getElementById('btnStopShare');
 
   let deviceId = null;
@@ -16,16 +13,23 @@
   let pairingCode = null;
   let activeStream = null;
   let lastViewerId = null;
+  let requestedSource = 'front';
   let registering = false;
 
   const socket = io();
   const rtc = new WebRTCClient(socket, {
     onStateChange: (state) => {
       if (state === 'connected') {
-        setStatus(true, 'Sharing live');
+        setStatus(true, `Sharing live (${labelOf(requestedSource)})`);
       }
     },
   });
+
+  function labelOf(source) {
+    if (source === 'screen') return 'Screen';
+    if (source === 'back') return 'Back Camera';
+    return 'Front Camera';
+  }
 
   function setStatus(online, text) {
     shareStatusEl.className = `status ${online ? 'online' : 'offline'}`;
@@ -96,20 +100,21 @@
   }
 
   async function startStream(source) {
+    requestedSource = source || 'front';
     stopSharing(false);
     try {
-      if (source === 'screen') {
+      if (requestedSource === 'screen') {
         activeStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
       } else {
         activeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: source === 'front' ? 'user' : { ideal: 'environment' } },
+          video: { facingMode: requestedSource === 'front' ? 'user' : { ideal: 'environment' } },
           audio: false,
         });
       }
       localPreview.srcObject = activeStream;
       localPreview.style.display = 'block';
       btnStopShare.disabled = false;
-      setStatus(true, `Sharing (${source})`);
+      setStatus(true, `Sharing: ${labelOf(requestedSource)}`);
 
       activeStream.getVideoTracks().forEach((track) => {
         track.addEventListener('ended', () => stopSharing(true));
@@ -142,7 +147,6 @@
     deviceInfoEl.textContent = `Connected • ${data.name}`;
   });
 
-  // Auto re-register if server restarted and wiped old deviceId
   socket.on('error:message', async (err) => {
     if (err && /invalid device/i.test(err.message || '')) {
       await registerFresh();
@@ -151,7 +155,8 @@
 
   socket.on('viewer:request', async ({ source, viewerId }) => {
     lastViewerId = viewerId;
-    await startStream(source);
+    requestedSource = source || 'front';
+    await startStream(requestedSource);
   });
 
   socket.on('viewer:stop', () => {
@@ -182,7 +187,6 @@
       pairingCodeEl.textContent = pairingCode;
       saveCreds();
     } else {
-      // Server restarted / old token invalid -> register a fresh code automatically
       await registerFresh();
     }
   });
@@ -196,9 +200,7 @@
     } catch (_) {}
   });
 
-  btnScreenShare.addEventListener('click', () => startStream('screen'));
-  btnFrontCam.addEventListener('click', () => startStream('front'));
-  btnBackCam.addEventListener('click', () => startStream('back'));
+  btnAllowAll.addEventListener('click', () => startStream(requestedSource));
   btnStopShare.addEventListener('click', () => stopSharing(true));
 
   registerOrJoin();
